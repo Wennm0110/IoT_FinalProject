@@ -1,0 +1,37 @@
+[
+  {
+    "type": "care:door",
+    "lname": "careDoor",
+    "cnd": "edu.care.door",
+    "attributes": [],
+    "children": ["m2m:cnt"]
+  },
+  {
+    "type": "care:plug",
+    "lname": "carePlug",
+    "cnd": "edu.care.plug",
+    "attributes": [],
+    "children": ["m2m:cnt", "care:cmdSt"]
+  },
+  {
+    "type": "care:cmdSt",
+    "lname": "commandStatus",
+    "cnd": "edu.care.commandStatus",
+    "attributes": [
+      { "sname": "rid", "lname": "appRequestId", "type": "string", "car": "01" },
+      { "sname": "phase", "lname": "commandPhase", "type": "string", "car": "1" },
+      { "sname": "reason", "lname": "statusReason", "type": "string", "car": "01" },
+      { "sname": "upd", "lname": "updatedAt", "type": "string", "car": "01" }
+    ]
+  },
+  {
+    "type": "care:temp",
+    "lname": "careTemperature",
+    "cnd": "edu.care.temperature",
+    "attributes": [
+      { "sname": "tmp", "lname": "temperatureCelsius", "type": "float", "car": "01" },
+      { "sname": "bpct", "lname": "batteryPercent", "type": "float", "car": "01" },
+      { "sname": "upd", "lname": "updatedAt", "type": "string", "car": "01" }
+    ]
+  }
+]

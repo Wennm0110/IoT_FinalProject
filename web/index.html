@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>居家照護｜即時監測</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/visual-demo.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要內容</a>
+  <header class="site-header">
+    <div class="page header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div><strong>居家照護</strong><span>Matter × oneM2M</span></div>
+      </div>
+      <div class="header-tools">
+        <div class="connection" id="connection" role="status">
+          <span class="connection-dot" aria-hidden="true"></span><span id="connection-label">連線中</span>
+        </div>
+        <button class="presentation-button" id="presentation-toggle" type="button" hidden>
+          <span class="fullscreen-icon" aria-hidden="true"></span><span id="presentation-label">全螢幕</span>
+        </button>
+        <span class="visually-hidden" id="presentation-message" role="status"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page" id="main">
+    <section class="page-heading" aria-labelledby="page-title">
+      <div class="heading-copy">
+        <h1 id="page-title">住家即時狀態</h1>
+        <p id="page-description">查看門磁、插座與室內溫度的最新回報。</p>
+      </div>
+      <div class="heading-route">
+        <ol class="architecture-route" aria-label="事件上行路徑">
+          <li><strong>Matter</strong><span>裝置</span></li>
+          <li><strong>IPE</strong><span>橋接</span></li>
+          <li><strong>ACME</strong><span>CSE</span></li>
+          <li><strong>照護端</strong><span>網頁</span></li>
+        </ol>
+        <p id="matter-connection" class="matter-connection" role="status" hidden></p>
+      </div>
+    </section>
+
+    <nav class="mobile-jump" id="mobile-jump" aria-label="跳至展示區域" hidden>
+      <a href="#simulator-heading">裝置操作</a>
+      <a href="#observation-heading">照護端</a>
+      <a href="#trace-heading">事件時間軸</a>
+    </nav>
+
+    <div class="showcase">
+      <section class="simulator" id="simulator" aria-labelledby="simulator-heading" hidden>
+        <div class="column-heading"><h2 id="simulator-heading">裝置操作</h2><span>現場虛擬裝置</span></div>
+
+        <div class="sim-cards">
+          <section class="surface sim-card" id="sim-door" aria-labelledby="sim-door-heading">
+            <div class="sim-model door-model" aria-hidden="true"><div class="door-frame"><div class="door-leaf"></div></div></div>
+            <div class="sim-controls">
+              <h3 id="sim-door-heading">玄關門磁</h3>
+              <p class="sim-state" id="sim-door-state" role="status"></p>
+              <div class="sim-actions">
+                <button class="sim-button" id="sim-door-cycle" type="button" disabled>短開門 3 秒</button>
+                <button class="sim-button subtle" id="sim-door-toggle" type="button" disabled>打開門</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface sim-card" id="sim-plug" aria-labelledby="sim-plug-heading">
+            <div class="sim-model plug-model" aria-hidden="true"><div class="socket"><span class="socket-led"></span></div></div>
+            <div class="sim-controls">
+              <h3 id="sim-plug-heading">智慧插座</h3>
+              <p class="sim-state" id="sim-plug-state" role="status"></p>
+              <div class="sim-actions">
+                <button class="sim-button" id="sim-plug-on" type="button" disabled>現場開啟</button>
+                <button class="sim-button subtle" id="sim-plug-connection" type="button" disabled>模擬斷線</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface sim-card" id="sim-temperature" aria-labelledby="sim-temperature-heading">
+            <div class="sim-model temperature-model">
+              <div class="thermometer"><div class="thermometer-screen">
+                <output id="sim-temperature-state" aria-label="模擬室溫"></output><span aria-hidden="true"> °C</span>
+              </div></div>
+            </div>
+            <div class="sim-controls">
+              <h3 id="sim-temperature-heading">室內溫度計</h3>
+              <form class="temperature-form" id="sim-temperature-form">
+                <label class="visually-hidden" for="sim-temperature-input">模擬溫度（攝氏）</label>
+                <div class="temperature-entry">
+                  <input id="sim-temperature-input" type="number" min="-40" max="85" step="0.1" value="26.5" required disabled>
+                  <span aria-hidden="true">°C</span>
+                </div>
+                <button class="sim-button" id="sim-temperature-submit" type="submit" disabled>調整溫度</button>
+              </form>
+            </div>
+          </section>
+        </div>
+        <section class="surface delivery-panel" id="door-delivery" aria-labelledby="delivery-heading" hidden>
+          <div class="delivery-heading">
+            <h3 id="delivery-heading">門磁補送</h3>
+            <span class="delivery-status" id="delivery-status" role="status">等待 CSE</span>
+          </div>
+          <dl class="delivery-metrics">
+            <div><dt>本機已收</dt><dd id="delivery-received">0</dd></div>
+            <div><dt>待送</dt><dd id="delivery-pending">0</dd></div>
+            <div><dt>已補送</dt><dd id="delivery-recovered">0</dd></div>
+          </dl>
+          <button class="sim-button subtle delivery-button" id="delivery-toggle" type="button" disabled>模擬門磁上傳中斷</button>
+        </section>
+        <p class="sim-error" id="sim-error" role="status" hidden></p>
+      </section>
+
+      <section class="observation" aria-labelledby="observation-heading">
+        <div class="column-heading">
+          <h2 id="observation-heading">照護端</h2>
+          <span id="last-sync">等待 oneM2M 資料</span>
+        </div>
+
+        <div class="device-grid">
+          <section class="surface device door-device" id="door-card" aria-labelledby="door-heading">
+            <div class="device-title"><span class="device-icon icon-door" aria-hidden="true"></span><h3 id="door-heading">玄關門磁</h3></div>
+            <p class="device-value" id="door-state">等待事件</p>
+            <p class="support" id="door-detail">收到第一筆事件後顯示門的狀態</p>
+          </section>
+
+          <section class="surface device temperature-device" aria-labelledby="temperature-heading">
+            <div class="device-title"><span class="device-icon icon-temperature" aria-hidden="true"></span><h3 id="temperature-heading">室內溫度</h3></div>
+            <p class="device-value"><span id="celsius">—</span> <span class="unit">°C</span></p>
+            <div class="battery-row"><span>電池電量</span><strong id="battery-text">—</strong></div>
+            <progress id="battery-meter" max="100" value="0" aria-label="溫度計電池電量" hidden></progress>
+          </section>
+
+          <section class="surface device plug-device" id="plug-card" aria-labelledby="plug-heading">
+            <div class="device-title"><span class="device-icon icon-plug" aria-hidden="true"></span><h3 id="plug-heading">插座控制</h3></div>
+            <div class="result" id="plug-result" role="status">
+              <span class="result-pill" id="plug-phase">尚未操作</span>
+              <p class="support" id="plug-detail">等待遠端關閉請求</p>
+            </div>
+            <button type="button" class="action" id="off-button" disabled>關閉插座</button>
+            <p class="feedback" id="feedback" role="status" hidden></p>
+          </section>
+        </div>
+
+        <section class="surface visual-trace" id="visual-trace" aria-labelledby="trace-heading">
+          <div class="trace-heading">
+            <div><h3 id="trace-heading" tabindex="-1">門磁事件時間軸</h3><p id="trace-event">等待第一筆門磁事件</p></div>
+            <button class="trace-follow" id="trace-follow" type="button" hidden>回到最新</button>
+          </div>
+          <ol class="trace-steps" id="trace-steps" aria-label="門磁事件的時間點">
+            <li><span class="trace-marker" aria-hidden="true"></span><strong>門磁變化</strong><time id="trace-device">—</time></li>
+            <li><span class="trace-marker" aria-hidden="true"></span><strong>IPE 收到</strong><time id="trace-ipe">—</time></li>
+            <li><span class="trace-marker" aria-hidden="true"></span><strong>CSE 寫入</strong><time id="trace-cse">—</time></li>
+            <li><span class="trace-marker" aria-hidden="true"></span><strong>網頁收到</strong><time id="trace-browser">—</time></li>
+          </ol>
+          <div class="trace-footer">
+            <p id="trace-note" role="status">操作門磁後，這裡會顯示各站收到資料的時間。</p>
+            <p class="trace-latency" id="trace-latency" hidden>門磁到 IPE <strong id="trace-latency-value"></strong></p>
+          </div>
+        </section>
+
+        <div class="history-grid">
+          <section class="surface history" aria-labelledby="events-heading">
+            <div class="history-heading"><h3 id="events-heading">門磁紀錄</h3><span>最近 20 筆</span></div>
+            <div id="door-announcement" class="visually-hidden" role="status"></div>
+            <p id="door-empty" class="empty">還沒有門磁開關紀錄</p>
+            <ol class="history-list" id="door-events" aria-labelledby="events-heading"></ol>
+          </section>
+
+          <section class="surface history" aria-labelledby="requests-heading">
+            <div class="history-heading"><h3 id="requests-heading">插座請求</h3><span>最近 20 筆</span></div>
+            <p id="requests-empty" class="empty">還沒有插座控制請求</p>
+            <ol class="history-list" id="requests" aria-labelledby="requests-heading"></ol>
+          </section>
+        </div>
+        <p class="time-note">時間以台北時間顯示</p>
+      </section>
+    </div>
+  </main>
+
+  <div class="door-alert" id="door-alert" aria-hidden="true" hidden>
+    <strong>玄關有新的開門事件</strong>
+    <span id="door-alert-time"></span>
+  </div>
+</body>
+</html>

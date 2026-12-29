@@ -1,0 +1,9 @@
+node_modules/
+.matter-data/
+.ipe-matter/
+.ipe-data/
+.cse-data/
+.venv/
+.venv-matter/
+.python-matter-data/
+ipe.env

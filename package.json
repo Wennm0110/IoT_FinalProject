@@ -1,0 +1,29 @@
+{
+  "name": "matter-care-system",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/run.js",
+    "ipe": "node src/run-ipe.js",
+    "demo": "node src/run-ipe.js --simulated",
+    "demo:web": "node src/run-visual-demo.js",
+    "demo:system": "node src/run-visual-demo.js --ws",
+    "app": "node src/run-app.js",
+    "dashboard": "node src/run-dashboard.js",
+    "test": "node --test test/matter.test.js test/python-schema.test.js test/outbox.test.js",
+    "test:ipe": "node --test test/ipe.integration.js",
+    "test:dashboard": "node --test test/dashboard.integration.js",
+    "test:system": "node --test test/system.integration.js",
+    "measure:door": "node src/measure-door.js"
+  },
+  "dependencies": {
+    "@matter-server/ws-client": "1.6.1",
+    "@matter-server/ws-controller": "1.6.1",
+    "@matter/main": "0.18.1",
+    "ws": "8.22.2"
+  }
+}
