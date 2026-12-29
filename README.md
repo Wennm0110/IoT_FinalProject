@@ -248,11 +248,10 @@ npm run measure:door -- --count 100 --interval-ms 200
 
 ## 專案成員
 
-|    成員     │                               負責內容                               │
+| 成員 | 負責內容 |
 | --- | --- |
-│ Wennm0110    │ 原始系統 v0.5.0：虛擬裝置、IPE、門磁斷線補送、照護網頁               │
-| --- | --- |
-│ jeremylu0830 │ 存取控制（ACP）、HTTPS 與密碼驗證、稽核紀錄、同步策略 A′、量測與文件 │
+| [Wennm0110](https://github.com/Wennm0110) | 原始系統 v0.5.0：虛擬裝置、IPE、門磁斷線補送、照護網頁 |
+| [jeremylu0830](https://github.com/jeremylu0830) | 存取控制（ACP）、HTTPS 與密碼驗證、稽核紀錄、同步策略 A′、量測與文件 |
 
 ## 授權
 
