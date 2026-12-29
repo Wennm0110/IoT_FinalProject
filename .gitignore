@@ -7,3 +7,6 @@ node_modules/
 .venv-matter/
 .python-matter-data/
 ipe.env
+*.pem
+*.env
+!.env.example

@@ -220,7 +220,10 @@ function render(next) {
   const matterStatus = byId("matter-connection");
   matterStatus.hidden = data.matterWsConnected === undefined && data.syncMode !== "poll";
   matterStatus.dataset.online = String(data.matterWsConnected !== false);
-  const modeLabel = data.syncMode === "poll" ? "10 秒輪詢" : "事件訂閱";
+  const temperaturePlan = data.sync?.policy?.temperature;
+  const modeLabel = data.syncMode === "poll" ? "10 秒輪詢" : data.syncMode === "policy" ?
+    `每裝置策略${temperaturePlan ? `（溫度計${temperaturePlan.power === "battery" ? "電池" : "插電"} ${temperaturePlan.minInterval}–${temperaturePlan.maxInterval} 秒）` : ""}` :
+    "事件訂閱";
   const matterLabel = data.matterWsConnected === undefined ? modeLabel :
     `Matter WebSocket ${data.matterWsConnected ? "已連線" : "正在重連"} · ${modeLabel}`;
   if (matterStatus.textContent !== matterLabel) matterStatus.textContent = matterLabel;

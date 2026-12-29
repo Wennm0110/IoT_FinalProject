@@ -53,11 +53,12 @@ const configurations = {
   },
 };
 
-export async function startDevice(kind, { port, environment } = {}) {
+// `id` gives extra instances of a kind their own identity, e.g. door-02 … door-30 for the scalability test.
+export async function startDevice(kind, { port, environment, id, discriminator } = {}) {
   if (!Object.hasOwn(configurations, kind)) {
     throw new Error(`Unknown device: ${kind}`);
   }
-  const config = configurations[kind];
+  const config = { ...configurations[kind], ...(id && { id }), ...(discriminator !== undefined && { discriminator }) };
   const node = await ServerNode.create({
     id: config.id,
     environment,

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node src/run.js",
+    "cse:setup": "node src/setup-cse.js",
     "ipe": "node src/run-ipe.js",
     "demo": "node src/run-ipe.js --simulated",
     "demo:web": "node src/run-visual-demo.js",
@@ -18,7 +19,11 @@
     "test:ipe": "node --test test/ipe.integration.js",
     "test:dashboard": "node --test test/dashboard.integration.js",
     "test:system": "node --test test/system.integration.js",
-    "measure:door": "node src/measure-door.js"
+    "measure:door": "node src/measure-door.js",
+    "measure:sync": "node src/measure-sync.js",
+    "measure:miss": "node src/measure-miss.js",
+    "measure:control": "node src/measure-control.js",
+    "measure:scale": "node src/measure-scale.js"
   },
   "dependencies": {
     "@matter-server/ws-client": "1.6.1",

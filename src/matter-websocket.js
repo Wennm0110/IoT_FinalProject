@@ -2,6 +2,7 @@ import { performance } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
 import { MatterClient } from "@matter-server/ws-client";
 import WebSocket from "ws";
+import { subscriptionFor, syncCounters, syncPolicyConfig } from "./sync-policy.js";
 
 const temperaturePath = "1/1026/0";
 const batteryPath = "1/47/12";
@@ -57,6 +58,23 @@ function resolveRoles(nodes, env) {
   return roles;
 }
 
+// Every node whose serial is door-NN is a door. door-01 is the primary one (same as before); the rest exist
+// for the scalability measurement and are written to /<IPE AE>/door-NN/door-events.
+function resolveDoors(nodes, roles) {
+  // Keyed by String(node_id); keeps the server's own node_id value, which may be a bigint.
+  const doors = new Map([[String(roles.door), { deviceId: "door-01", nodeId: roles.door }]]);
+  for (const node of Object.values(nodes)) {
+    const serial = node.attributes[serialPath];
+    if (typeof serial === "string" && /^door-\d{2,3}$/.test(serial) && serial !== "door-01" &&
+        String(node.node_id) !== String(roles.door) && Object.hasOwn(node.attributes, doorPath)) {
+      doors.set(String(node.node_id), { deviceId: serial, nodeId: node.node_id });
+    }
+  }
+  return doors;
+}
+
+const counterKey = deviceId => deviceId === "door-01" ? "door" : deviceId;
+
 function reading(attributes = {}) {
   const value = {};
   if (Number.isFinite(attributes[temperaturePath])) value.tmp = attributes[temperaturePath] / 100;
@@ -64,13 +82,21 @@ function reading(attributes = {}) {
   return value;
 }
 
-export async function connectMatterWebSocket({ url, env = process.env, log = () => {} }) {
+// sync: "subscribe" = the Matter Server's own subscription, the same for every node (improvement A);
+//       "policy"    = the IPE opens one subscription per device with intervals from its power source (A′);
+//       "poll"      = no subscription, the IPE reads every 10 s (the paper's baseline).
+// "policy" and "poll" need the Matter Server to run with auto subscription disabled.
+export async function connectMatterWebSocket({ url, env = process.env, log = () => {}, sync = "subscribe",
+  policy = syncPolicyConfig(env) }) {
   if (!/^wss?:\/\//.test(url)) throw new Error("MATTER_SERVER_URL must be a ws:// or wss:// address");
   const doorListeners = new Set();
   const temperatureListeners = new Set();
   const connectionListeners = new Set();
-  let roles, fabric, active, opening, connectTask, retry;
+  const counters = syncCounters();
+  const plans = {};
+  let roles, doors, fabric, active, opening, connectTask, retry;
   let closed = false;
+  let temperatureReportQueued = false;
 
   function connectedClient() {
     if (!active?.client.connection.connected) throw new Error("Matter Server WebSocket is offline");
@@ -78,15 +104,16 @@ export async function connectMatterWebSocket({ url, env = process.env, log = () 
   }
 
   function doorEvent(raw) {
-    if (!roles || String(raw.node_id) !== String(roles.door) || raw.endpoint_id !== 1 || raw.cluster_id !== 69 || raw.event_id !== 0) return;
+    const deviceId = doors?.get(String(raw.node_id))?.deviceId;
+    if (!deviceId || raw.endpoint_id !== 1 || raw.cluster_id !== 69 || raw.event_id !== 0) return;
     const closed = raw.data?.stateValue ?? raw.data?.state_value ?? raw.data?.[0];
     const eventNumber = String(raw.event_number);
     if (typeof closed !== "boolean" || !/^\d+$/.test(eventNumber)) return;
     const timestamp = Number(raw.timestamp);
-    const matterNodeId = String(roles.door);
+    const matterNodeId = String(raw.node_id);
     const event = {
       resourceName: `ev-${fabric}-${matterNodeId}-${eventNumber}`,
-      deviceId: "door-01", matterNodeId, eventNumber, closed,
+      deviceId, matterNodeId, eventNumber, closed,
       source: "subscribe", state: closed ? "closed" : "open",
       matterEpochMs: raw.timestamp_type === 1 && Number.isSafeInteger(timestamp) ? timestamp : undefined,
       matterSystemMs: raw.timestamp_type === 0 && Number.isSafeInteger(timestamp) ? timestamp : undefined,
@@ -102,15 +129,88 @@ export async function connectMatterWebSocket({ url, env = process.env, log = () 
 
   async function replayDoor(client) {
     if (doorListeners.size === 0) return;
-    try {
-      // Newer servers can read the device journal even when nobody was listening on WebSocket.
-      const { events } = client.serverInfo.schema_version >= 14 ?
-        await client.read({ node_id: roles.door, event_paths: [{ path: "1/69/0" }] }, 2500) :
-        await client.sendCommand("diagnostics", 0, {}, 2000);
-      if (active?.client === client && Array.isArray(events)) events.forEach(doorEvent);
-    } catch (error) {
-      log("matter-event-replay-error", { error: error.message });
+    if (client.serverInfo.schema_version < 14) {
+      try {
+        const { events } = await client.sendCommand("diagnostics", 0, {}, 2000);
+        if (active?.client === client && Array.isArray(events)) events.forEach(doorEvent);
+      } catch (error) {
+        log("matter-event-replay-error", { error: error.message });
+      }
+      return;
     }
+    // Newer servers can read each device's journal even when nobody was listening on WebSocket.
+    await Promise.all([...doors.values()].map(async ({ nodeId }) => {
+      try {
+        const { events } = await client.read({ node_id: nodeId, event_paths: [{ path: "1/69/0" }] }, 2500);
+        if (active?.client === client && Array.isArray(events)) events.forEach(doorEvent);
+      } catch (error) {
+        log("matter-event-replay-error", { nodeId: String(nodeId), error: error.message });
+      }
+    }));
+  }
+
+  function applyReport(role, client, data) {
+    if (role === "door") {
+      (data?.events ?? []).forEach(doorEvent);
+    } else {
+      const sample = reading(data?.attributes);
+      if (Object.keys(sample).length) for (const listener of temperatureListeners) listener(sample);
+    }
+  }
+
+  // target: { key, role, nodeId }. key names the plan and counter: "door" (door-01), "temperature", or door-NN.
+  async function openSubscription(session, target) {
+    const { client } = session;
+    const { key, role, nodeId } = target;
+    const { power, minInterval, maxInterval, ...paths } = subscriptionFor(role, client.nodes[String(nodeId)]?.attributes, policy);
+    const listener = {
+      report(data) {
+        if (active !== session) return;
+        counters.report(key);
+        applyReport(role, client, data);
+      },
+      closed() {
+        if (active === session && !closed) {
+          log("matter-subscription-ended", { key });
+          retrySubscription(session, target);
+        }
+      },
+    };
+    const priming = await client.subscribe({ node_id: nodeId, ...paths, min_interval: minInterval, max_interval: maxInterval },
+      listener, 6000);
+    plans[key] = { nodeId: String(nodeId), power, minInterval, maxInterval };
+    log("matter-sync-policy", { key, ...plans[key] });
+    counters.report(key);
+    applyReport(role, client, priming);
+  }
+
+  function retrySubscription(session, target, waitMs = 1000) {
+    const timer = setTimeout(async () => {
+      if (active !== session || closed) return;
+      try {
+        await openSubscription(session, target);
+      } catch (error) {
+        log("matter-subscribe-error", { key: target.key, error: error.message });
+        retrySubscription(session, target, Math.min(waitMs * 2, 10000));
+      }
+    }, waitMs);
+    timer.unref();
+  }
+
+  async function openPolicySubscriptions(session) {
+    const targets = [
+      ...[...doors.values()].map(({ deviceId, nodeId }) => ({ key: counterKey(deviceId), role: "door", nodeId })),
+      { key: "temperature", role: "temperature", nodeId: roles.temperature },
+    ];
+    await Promise.all(targets.map(async target => {
+      try {
+        await openSubscription(session, target);
+      } catch (error) {
+        // A device that is offline at start-up must not keep the others from syncing.
+        log("matter-subscribe-error", { key: target.key, error: error.message });
+        retrySubscription(session, target);
+      }
+    }));
   }
 
   function scheduleReconnect() {
@@ -129,9 +229,21 @@ export async function connectMatterWebSocket({ url, env = process.env, log = () 
     const session = matterSession(url);
     const { client } = session;
     opening = session;
-    client.addNodeEventListener(event => { if (active === session) doorEvent(event); });
+    client.addNodeEventListener(event => {
+      if (active !== session) return;
+      const deviceId = doors.get(String(event.node_id))?.deviceId;
+      if (sync === "subscribe" && deviceId) counters.report(counterKey(deviceId));
+      doorEvent(event);
+    });
     client.addEventListener("nodes_changed", change => {
-      if (active === session && String(change.nodeId) === String(roles.temperature)) sendTemperature(client);
+      if (active !== session || String(change.nodeId) !== String(roles.temperature)) return;
+      // The server announces each changed attribute separately; one report carrying two counts once.
+      if (sync === "subscribe" && change.reason === "attribute_updated" && !temperatureReportQueued) {
+        temperatureReportQueued = true;
+        counters.report("temperature");
+        setImmediate(() => { temperatureReportQueued = false; });
+      }
+      sendTemperature(client);
     });
     client.addEventListener("connection_lost", () => {
       if (active !== session) return;
@@ -152,12 +264,17 @@ export async function connectMatterWebSocket({ url, env = process.env, log = () 
       if (roles && Object.keys(roles).some(role => String(roles[role]) !== String(selected[role]))) {
         throw new Error("Paired node mapping changed. Confirm the new Node IDs and restart IPE.");
       }
+      if (sync === "policy" && client.serverInfo.schema_version < 14) {
+        throw new Error("IPE_SYNC_MODE=policy needs Matter Server schema 14 or newer");
+      }
       roles = selected;
+      doors = resolveDoors(client.nodes, selected);
       fabric = identity;
       active = session;
       log("matter-ws-online", { schema: client.serverInfo.schema_version });
       for (const listener of connectionListeners) listener();
       sendTemperature(client);
+      if (sync === "policy") await openPolicySubscriptions(session);
       await replayDoor(client);
     } catch (error) {
       if (active === session) active = undefined;
@@ -171,6 +288,7 @@ export async function connectMatterWebSocket({ url, env = process.env, log = () 
   await connect();
   const controller = {
     doorNodeId: String(roles.door),
+    get doorDevices() { return [...doors.values()].map(door => door.deviceId).sort(); },
     get connected() { return Boolean(active?.client.connection.connected); },
     onConnection(listener) {
       connectionListeners.add(listener);
@@ -195,12 +313,15 @@ export async function connectMatterWebSocket({ url, env = process.env, log = () 
       if (active) sendTemperature(active.client);
       return { close: () => temperatureListeners.delete(listener) };
     },
+    syncInfo: () => ({ mode: sync, policy: structuredClone(plans), messages: counters.snapshot() }),
     async readDoor() {
+      counters.read("door");
       const value = (await connectedClient().readAttribute(roles.door, doorPath, 2000))[doorPath];
       if (typeof value !== "boolean") throw new Error("Matter door read returned no Boolean State");
       return value;
     },
     async readTemperature() {
+      counters.read("temperature");
       return reading(await connectedClient().readAttribute(roles.temperature, [temperaturePath, batteryPath], 2000));
     },
     async confirmPlugOff() {

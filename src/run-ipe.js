@@ -6,10 +6,11 @@ import { Environment, Logger, LogLevel } from "@matter/main";
 import { readDevice, setDoor, setPlug, setTemperature } from "./devices.js";
 import { connectMatter } from "./ipe-matter.js";
 import { startIpe } from "./ipe.js";
-import { OneM2M, labConfig, submitOff } from "./onem2m.js";
+import { labConfig, registerApp, submitOff, appClient } from "./onem2m.js";
 
 async function runDemo(input, config, matter, ipe, signal) {
-  const app = new OneM2M(config.cseBase, config.appOrigin);
+  const app = appClient(config);
+  await registerApp(app);
   const { door, plug, temperature } = matter.devices;
   console.log("Demo: door open | door close | door cycle [ms] | plug on | plug offline | plug online | temp <°C> | off [id] | status | exit");
   for await (const line of input) {
