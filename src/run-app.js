@@ -1,11 +1,12 @@
-import { OneM2M, carePaths, labConfig, requestIdIsValid, submitOff } from "./onem2m.js";
+import { carePaths, labConfig, registerApp, requestIdIsValid, submitOff, appClient } from "./onem2m.js";
 
 async function main() {
   const [command, id] = process.argv.slice(2);
   if (process.env.IPE_ENV_FILE) process.loadEnvFile(process.env.IPE_ENV_FILE);
   const config = labConfig();
-  const cse = new OneM2M(config.cseBase, config.appOrigin);
+  const cse = appClient(config);
   const paths = carePaths(config.name);
+  await registerApp(cse);
   let output;
   switch (command) {
     case "off": {

@@ -20,9 +20,9 @@ async function main() {
     const url = process.env.MATTER_SERVER_URL;
     const log = (type, data) => console.log(JSON.stringify({ type, ...data }));
     if (url) {
-      matter = await connectMatterWebSocket({ url, log });
+      matter = await connectMatterWebSocket({ url, log, sync: config.syncMode, policy: config.syncPolicy });
     } else if (process.argv.includes("--ws")) {
-      matter = await embeddedMatterServer({ syncMode: config.syncMode, log });
+      matter = await embeddedMatterServer({ syncMode: config.syncMode, syncPolicy: config.syncPolicy, log });
     } else {
       matter = await connectMatter({ simulated: true });
     }

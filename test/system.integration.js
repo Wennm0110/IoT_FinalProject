@@ -7,7 +7,7 @@ import { startDashboard } from "../src/dashboard.js";
 import { readDevice, setDoor, setPlug, setTemperature } from "../src/devices.js";
 import { embeddedMatterServer } from "../src/embedded-matter-server.js";
 import { startIpe } from "../src/ipe.js";
-import { labConfig, OneM2M } from "../src/onem2m.js";
+import { labConfig, registerApp, submitOff, appClient } from "../src/onem2m.js";
 import { visualDevices } from "../src/visual-devices.js";
 
 Logger.level = LogLevel.ERROR;
@@ -34,8 +34,8 @@ async function entries(cse, path) {
 
 test("Official Matter Server crosses WebSocket, IPE and ACME before updating the care app", { timeout: 55000 }, async t => {
   const config = verificationConfig("subscribe");
-  const cse = new OneM2M(config.cseBase, config.appOrigin);
-  await cse.get("", "m2m:cb");
+  const cse = appClient(config);
+  await registerApp(cse);
   const records = [];
   const log = (type, details) => records.push({ type, ...details });
   const matter = await embeddedMatterServer({ log });
@@ -164,10 +164,93 @@ test("Official Matter Server crosses WebSocket, IPE and ACME before updating the
   });
 });
 
+test("per-device policy: urgent door events, coalesced battery reports, control still confirmed", { timeout: 45000 }, async t => {
+  const config = { ...verificationConfig("policy"),
+    syncPolicy: { mains: { minInterval: 0, maxInterval: 60 }, battery: { minInterval: 3, maxInterval: 20 } } };
+  const cse = appClient(config);
+  await registerApp(cse);
+  const matter = await embeddedMatterServer({ syncMode: config.syncMode, syncPolicy: config.syncPolicy });
+  let ipe;
+  t.after(async () => {
+    await ipe?.close();
+    await matter.close();
+  });
+  ipe = await startIpe(config, matter, () => {});
+  const { door, plug, temperature } = matter.devices;
+  const { policy } = matter.controller.syncInfo();
+  assert.deepEqual([policy.door.power, policy.door.minInterval], ["mains", 0]);
+  assert.deepEqual([policy.temperature.power, policy.temperature.minInterval, policy.temperature.maxInterval],
+    ["battery", 3, 20]);
+
+  // Urgent events bypass min_interval: a 150 ms pulse still produces two CINs, well within a second.
+  await setDoor(door.endpoint, false);
+  await delay(150);
+  await setDoor(door.endpoint, true);
+  const doors = await until(async () => {
+    const rows = await entries(cse, ipe.paths.events);
+    return rows.length === 2 && rows;
+  }, 2000);
+  assert.ok(doors.every(event => event.source === "subscribe"));
+
+  // Four changes inside the 3 s window arrive as one report carrying only the last value.
+  const before = matter.controller.syncInfo().messages.devices.temperature.reports;
+  const started = Date.now();
+  for (const celsius of [21.5, 22.5, 23.5, 24.5]) {
+    await setTemperature(temperature.endpoint, celsius);
+    await delay(150);
+  }
+  await until(async () => (await cse.get(ipe.paths.temperature, "care:temp")).tmp === 24.5, 8000);
+  assert.ok(Date.now() - started >= 2000, "battery report was not held back by min_interval");
+  assert.equal(matter.controller.syncInfo().messages.devices.temperature.reports - before, 1);
+
+  // With the server's auto subscription off, Off + readback still confirms.
+  await setPlug(plug.endpoint, true);
+  await submitOff(cse, ipe.paths, "policy-off");
+  const result = await until(async () => {
+    const found = await cse.find(`${ipe.paths.results}/result-policy-off`, "m2m:cin");
+    return found && JSON.parse(found.con);
+  });
+  assert.equal(result.phase, "confirmed");
+  assert.equal(readDevice(plug).on, false);
+
+  // Subscriptions belong to the WebSocket connection, so a reconnect must reopen them.
+  matter.dropConnections();
+  await until(() => !matter.controller.connected);
+  await until(() => matter.controller.connected);
+  await setDoor(door.endpoint, false);
+  await until(async () => (await entries(cse, ipe.paths.events)).length === 3, 4000);
+  await setTemperature(temperature.endpoint, 19.5);
+  await until(async () => (await cse.get(ipe.paths.temperature, "care:temp")).tmp === 19.5, 8000);
+});
+
+test("extra doors each get their own ACP-protected container", { timeout: 45000 }, async t => {
+  const config = verificationConfig("subscribe");
+  const cse = appClient(config);
+  await registerApp(cse);
+  const matter = await embeddedMatterServer({ extraDoors: 2 });
+  let ipe;
+  t.after(async () => {
+    await ipe?.close();
+    await matter.close();
+  });
+  assert.deepEqual(matter.controller.doorDevices, ["door-01", "door-02", "door-03"]);
+  ipe = await startIpe(config, matter, () => {});
+  for (const extra of matter.extraDoors) await setDoor(extra.endpoint, false);
+  for (const id of ["door-02", "door-03"]) {
+    const rows = await until(async () => {
+      const found = await entries(cse, `${ipe.paths.ae}/${id}/door-events`);
+      return found.length === 1 && found;
+    });
+    assert.equal(rows[0].deviceId, id);
+    await assert.rejects(() => cse.writeEntry(`${ipe.paths.ae}/${id}/door-events`, "forged", {}), error => error.forbidden);
+  }
+  assert.deepEqual(await entries(cse, ipe.paths.events), []);
+});
+
 test("10-second Matter Reads miss a closed-to-closed pulse and capture a held open door", { timeout: 45000 }, async t => {
   const config = verificationConfig("poll");
-  const cse = new OneM2M(config.cseBase, config.appOrigin);
-  await cse.get("", "m2m:cb");
+  const cse = appClient(config);
+  await registerApp(cse);
   const matter = await embeddedMatterServer({ syncMode: config.syncMode });
   let ipe;
   t.after(async () => {

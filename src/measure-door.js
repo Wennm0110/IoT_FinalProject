@@ -5,7 +5,7 @@ import { LogLevel, Logger } from "@matter/main";
 import { setDoor } from "./devices.js";
 import { embeddedMatterServer } from "./embedded-matter-server.js";
 import { startIpe } from "./ipe.js";
-import { labConfig, OneM2M } from "./onem2m.js";
+import { labConfig, registerApp, appClient } from "./onem2m.js";
 
 async function main() {
   const { values } = parseArgs({ options: { count: { type: "string", default: "100" },
@@ -19,8 +19,8 @@ async function main() {
   Logger.level = LogLevel.ERROR;
   const name = `measure-door-${randomUUID().slice(0, 8)}`;
   const config = { ...labConfig(), name, origin: `C${name}`, syncMode: "subscribe", notifyPort: 0, notifyUrl: undefined };
-  const cse = new OneM2M(config.cseBase, config.appOrigin);
-  await cse.get("", "m2m:cb");
+  const cse = appClient(config);
+  await registerApp(cse);
   const actual = [];
   const matter = await embeddedMatterServer();
   let ipe;

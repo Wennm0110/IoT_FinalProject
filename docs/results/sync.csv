@@ -1,0 +1,4 @@
+mode,durationS,deviceChanges,matterMessages,messagesPerMinute,valuesSeenByIpe,delivered,lagMeanMs,lagMaxMs
+poll,90.4,45,9,5.97,10,45,5872,10010
+subscribe,90.4,45,45,29.88,46,45,65,68
+policy,90.4,45,3,1.99,4,45,15959,30066

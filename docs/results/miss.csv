@@ -1,0 +1,10 @@
+mode,intervalS,edges,stored,missing,missRatePct,latencyMeanMs,latencyP95Ms,latencyMaxMs
+subscribe,1,20,20,0,0,86.4,122,150
+subscribe,2,20,20,0,0,88.5,131,134
+subscribe,5,20,20,0,0,96,132,133
+policy,1,20,20,0,0,88.8,132,132
+policy,2,20,20,0,0,91.8,133,134
+policy,5,20,20,0,0,80.1,119,121
+poll,1,20,2,18,90,,,
+poll,2,20,4,16,80,,,
+poll,5,20,0,20,100,,,

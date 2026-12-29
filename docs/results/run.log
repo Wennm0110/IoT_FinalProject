@@ -1,0 +1,607 @@
+﻿== control ==
+node : online: 20 requests ...
+At line:5 char:1
++ node src/measure-control.js --count 20 --csv docs/results/control.csv ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (online: 20 requests ...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+offline: 20 requests ...
+┌─────────┬───────────┬──────────┬───────────┬────────┬──────────┬───────────────┬──────────┬────────────────┬───────────────┬───────────────┬───────────┬──────────┐
+│ (index) │ scenario  │ requests │ confirmed │ failed │ noResult │ plugReallyOff │ within3s │ endToEndMeanMs │ endToEndP95Ms │ endToEndMaxMs │ ipeMeanMs │ ipeMaxMs │
+├─────────┼───────────┼──────────┼───────────┼────────┼──────────┼───────────────┼──────────┼────────────────┼───────────────┼───────────────┼───────────┼──────────┤
+│ 0       │ 'online'  │ 20       │ 20        │ 0      │ 0        │ 20            │ 20       │ 74.3           │ 95            │ 98            │ 21.9      │ 27       │
+│ 1       │ 'offline' │ 20       │ 0         │ 20     │ 0        │ null          │ 20       │ 2168.3         │ 2184          │ 2189          │ 2121.7    │ 2129     │
+└─────────┴───────────┴──────────┴───────────┴────────┴──────────┴───────────────┴──────────┴────────────────┴───────────────┴───────────────┴───────────┴──────────┘
+{
+  "mode": "subscribe",
+  "results": [
+    {
+      "scenario": "online",
+      "requests": 20,
+      "confirmed": 20,
+      "failed": 0,
+      "noResult": 0,
+      "plugReallyOff": 20,
+      "within3s": 20,
+      "endToEndMeanMs": 74.3,
+      "endToEndP95Ms": 95,
+      "endToEndMaxMs": 98,
+      "ipeMeanMs": 21.9,
+      "ipeMaxMs": 27
+    },
+    {
+      "scenario": "offline",
+      "requests": 20,
+      "confirmed": 0,
+      "failed": 20,
+      "noResult": 0,
+      "plugReallyOff": null,
+      "within3s": 20,
+      "endToEndMeanMs": 2168.3,
+      "endToEndP95Ms": 2184,
+      "endToEndMaxMs": 2189,
+      "ipeMeanMs": 2121.7,
+      "ipeMaxMs": 2129
+    }
+  ],
+  "samples": [
+    {
+      "requestId": "online-1-5596bb",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 64,
+      "ipeMs": 23,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-2-2a106c",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 71,
+      "ipeMs": 20,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-3-7884c1",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 71,
+      "ipeMs": 22,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-4-c06fe5",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 95,
+      "ipeMs": 21,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-5-b36d1b",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 63,
+      "ipeMs": 22,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-6-ff1107",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 64,
+      "ipeMs": 21,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-7-a8073b",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 98,
+      "ipeMs": 20,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-8-8a67e2",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 63,
+      "ipeMs": 21,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-9-8fa6da",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 69,
+      "ipeMs": 22,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-10-3858dc",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 61,
+      "ipeMs": 21,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-11-c2f90c",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 72,
+      "ipeMs": 21,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-12-af29e4",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 93,
+      "ipeMs": 27,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-13-e5c50e",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 66,
+      "ipeMs": 25,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-14-8abf7a",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 69,
+      "ipeMs": 20,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-15-e86bec",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 77,
+      "ipeMs": 23,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-16-b8de3a",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 89,
+      "ipeMs": 23,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-17-013e75",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 95,
+      "ipeMs": 21,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-18-cc7414",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 66,
+      "ipeMs": 24,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-19-4b8840",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 66,
+      "ipeMs": 21,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "online-20-65102c",
+      "phase": "confirmed",
+      "reason": "readback-off",
+      "endToEndMs": 73,
+      "ipeMs": 20,
+      "plugOffAfter": true
+    },
+    {
+      "requestId": "offline-1-e80c52",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2166,
+      "ipeMs": 2115,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-2-33975a",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2189,
+      "ipeMs": 2129,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-3-c2f082",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2162,
+      "ipeMs": 2125,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-4-b524cd",
+      "phase": "failed",
+CSV written to docs/results/control.csv
+      "reason": "matter-timeout",
+      "endToEndMs": 2170,
+      "ipeMs": 2117,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-5-c2febe",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2174,
+      "ipeMs": 2120,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-6-2ea36e",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2184,
+      "ipeMs": 2127,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-7-ac6cae",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2183,
+      "ipeMs": 2128,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-8-9cac31",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2159,
+      "ipeMs": 2123,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-9-19c4ec",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2165,
+      "ipeMs": 2125,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-10-e29b3a",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2155,
+      "ipeMs": 2118,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-11-104a8c",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2157,
+      "ipeMs": 2122,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-12-052185",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2160,
+      "ipeMs": 2123,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-13-a8597c",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2165,
+      "ipeMs": 2125,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-14-84f624",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2170,
+      "ipeMs": 2116,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-15-f5f85c",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2168,
+      "ipeMs": 2118,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-16-d798f3",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2170,
+      "ipeMs": 2116,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-17-5ffdb5",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2155,
+      "ipeMs": 2115,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-18-d64352",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2173,
+      "ipeMs": 2117,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-19-1ceaec",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2158,
+      "ipeMs": 2125,
+      "plugOffAfter": null
+    },
+    {
+      "requestId": "offline-20-190dda",
+      "phase": "failed",
+      "reason": "matter-timeout",
+      "endToEndMs": 2182,
+      "ipeMs": 2129,
+      "plugOffAfter": null
+    }
+  ]
+}
+== scale period 2s ==
+node : 10 devices: commissioning 8 doors, plug, thermometer ...
+At line:7 char:1
++ node src/measure-scale.js --devices 10,30 --duration 60 --period 2 -- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (10 devices: com...thermometer ...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+30 devices: commissioning 28 doors, plug, thermometer ...
+┌─────────┬─────────┬───────┬───────────┬─────────┬───────────┬────────┬─────────┬─────────────────┬───────────────┬──────────────┬──────────────┬───────────────┬─────────────┬─────────────────┬──────────┐
+│ (index) │ devices │ doors │ durationS │ periodS │ edgesSent │ stored │ missing │ eventsPerSecond │ latencyMeanMs │ latencyP95Ms │ latencyMaxMs │ ipeCpuPercent │ ipeRssMaxMb │ pinnedToOneCore │ elapsedS │
+├─────────┼─────────┼───────┼───────────┼─────────┼───────────┼────────┼─────────┼─────────────────┼───────────────┼──────────────┼──────────────┼───────────────┼─────────────┼─────────────────┼──────────┤
+│ 0       │ 10      │ 8     │ 60        │ 2       │ 239       │ 239    │ 0       │ 4               │ 81.4          │ 89           │ 110          │ 1.2           │ 172.8       │ true            │ 62.2     │
+│ 1       │ 30      │ 28    │ 60        │ 2       │ 837       │ 837    │ 0       │ 13.9            │ 83.6          │ 92           │ 149          │ 3.9           │ 178.2       │ true            │ 63.2     │
+└─────────┴─────────┴───────┴───────────┴─────────┴───────────┴────────┴─────────┴─────────────────┴───────────────┴──────────────┴──────────────┴───────────────┴─────────────┴─────────────────┴──────────┘
+[
+  {
+    "devices": 10,
+    "doors": 8,
+    "durationS": 60,
+    "periodS": 2,
+    "edgesSent": 239,
+    "stored": 239,
+    "missing": 0,
+    "eventsPerSecond": 4,
+    "latencyMeanMs": 81.4,
+    "latencyP95Ms": 89,
+    "latencyMaxMs": 110,
+    "ipeCpuPercent": 1.2,
+    "ipeRssMaxMb": 172.8,
+    "pinnedToOneCore": true,
+    "elapsedS": 62.2
+  },
+  {
+    "devices": 30,
+    "doors": 28,
+    "durationS": 60,
+    "periodS": 2,
+    "edgesSent": 837,
+    "stored": 837,
+    "missing": 0,
+    "eventsPerSecond": 13.9,
+    "latencyMeanMs": 83.6,
+    "latencyP95Ms": 92,
+    "latencyMaxMs": 149,
+    "ipeCpuPercent": 3.9,
+    "ipeRssMaxMb": 178.2,
+    "pinnedToOneCore": true,
+    "elapsedS": 63.2
+  }
+]
+CSV written to docs/results/scale.csv
+== scale stress period 0.5s ==
+node : 10 devices: commissioning 8 doors, plug, thermometer ...
+At line:9 char:1
++ node src/measure-scale.js --devices 10,30 --duration 60 --period 0.5  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (10 devices: com...thermometer ...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+30 devices: commissioning 28 doors, plug, thermometer ...
+┌─────────┬─────────┬───────┬───────────┬─────────┬───────────┬────────┬─────────┬─────────────────┬───────────────┬──────────────┬──────────────┬───────────────┬─────────────┬─────────────────┬──────────┐
+│ (index) │ devices │ doors │ durationS │ periodS │ edgesSent │ stored │ missing │ eventsPerSecond │ latencyMeanMs │ latencyP95Ms │ latencyMaxMs │ ipeCpuPercent │ ipeRssMaxMb │ pinnedToOneCore │ elapsedS │
+├─────────┼─────────┼───────┼───────────┼─────────┼───────────┼────────┼─────────┼─────────────────┼───────────────┼──────────────┼──────────────┼───────────────┼─────────────┼─────────────────┼──────────┤
+│ 0       │ 10      │ 8     │ 60        │ 0.5     │ 947       │ 947    │ 0       │ 15.8            │ 84.2          │ 95           │ 237          │ 4.1           │ 173.7       │ true            │ 61.8     │
+│ 1       │ 30      │ 28    │ 60        │ 0.5     │ 3313      │ 3313   │ 0       │ 55.2            │ 1487.7        │ 4148         │ 4737         │ 12.1          │ 218         │ true            │ 69.3     │
+└─────────┴─────────┴───────┴───────────┴─────────┴───────────┴────────┴─────────┴─────────────────┴───────────────┴──────────────┴──────────────┴───────────────┴─────────────┴─────────────────┴──────────┘
+[
+  {
+    "devices": 10,
+    "doors": 8,
+    "durationS": 60,
+    "periodS": 0.5,
+    "edgesSent": 947,
+    "stored": 947,
+    "missing": 0,
+    "eventsPerSecond": 15.8,
+    "latencyMeanMs": 84.2,
+    "latencyP95Ms": 95,
+    "latencyMaxMs": 237,
+    "ipeCpuPercent": 4.1,
+    "ipeRssMaxMb": 173.7,
+    "pinnedToOneCore": true,
+    "elapsedS": 61.8
+  },
+  {
+    "devices": 30,
+    "doors": 28,
+    "durationS": 60,
+    "periodS": 0.5,
+    "edgesSent": 3313,
+    "stored": 3313,
+    "missing": 0,
+    "eventsPerSecond": 55.2,
+    "latencyMeanMs": 1487.7,
+    "latencyP95Ms": 4148,
+    "latencyMaxMs": 4737,
+    "ipeCpuPercent": 12.1,
+    "ipeRssMaxMb": 218,
+    "pinnedToOneCore": true,
+    "elapsedS": 69.3
+  }
+]
+CSV written to docs/results/scale-stress.csv
+== miss ==
+node : subscribe: 20 transitions every 1 s ...
+At line:11 char:1
++ node src/measure-miss.js --count 20 --csv docs/results/miss.csv *>> $ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (subscribe: 20 transitions every 1 s ...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+subscribe: 20 transitions every 2 s ...
+subscribe: 20 transitions every 5 s ...
+policy: 20 transitions every 1 s ...
+policy: 20 transitions every 2 s ...
+policy: 20 transitions every 5 s ...
+poll: 20 transitions every 1 s ...
+poll: 20 transitions every 2 s ...
+poll: 20 transitions every 5 s ...
+┌─────────┬─────────────┬───────────┬───────┬────────┬─────────┬─────────────┬───────────────┬──────────────┬──────────────┐
+│ (index) │ mode        │ intervalS │ edges │ stored │ missing │ missRatePct │ latencyMeanMs │ latencyP95Ms │ latencyMaxMs │
+├─────────┼─────────────┼───────────┼───────┼────────┼─────────┼─────────────┼───────────────┼──────────────┼──────────────┤
+│ 0       │ 'subscribe' │ 1         │ 20    │ 20     │ 0       │ 0           │ 86.4          │ 122          │ 150          │
+│ 1       │ 'subscribe' │ 2         │ 20    │ 20     │ 0       │ 0           │ 88.5          │ 131          │ 134          │
+│ 2       │ 'subscribe' │ 5         │ 20    │ 20     │ 0       │ 0           │ 96            │ 132          │ 133          │
+│ 3       │ 'policy'    │ 1         │ 20    │ 20     │ 0       │ 0           │ 88.8          │ 132          │ 132          │
+│ 4       │ 'policy'    │ 2         │ 20    │ 20     │ 0       │ 0           │ 91.8          │ 133          │ 134          │
+│ 5       │ 'policy'    │ 5         │ 20    │ 20     │ 0       │ 0           │ 80.1          │ 119          │ 121          │
+│ 6       │ 'poll'      │ 1         │ 20    │ 2      │ 18      │ 90          │ null          │ null         │ null         │
+│ 7       │ 'poll'      │ 2         │ 20    │ 4      │ 16      │ 80          │ null          │ null         │ null         │
+│ 8       │ 'poll'      │ 5         │ 20    │ 0      │ 20      │ 100         │ null          │ null         │ null         │
+└─────────┴─────────────┴───────────┴───────┴────────┴─────────┴─────────────┴───────────────┴──────────────┴──────────────┘
+[
+  {
+    "mode": "subscribe",
+    "intervalS": 1,
+    "edges": 20,
+    "stored": 20,
+    "missing": 0,
+    "missRatePct": 0,
+    "latencyMeanMs": 86.4,
+    "latencyP95Ms": 122,
+    "latencyMaxMs": 150
+  },
+  {
+    "mode": "subscribe",
+    "intervalS": 2,
+    "edges": 20,
+    "stored": 20,
+    "missing": 0,
+    "missRatePct": 0,
+    "latencyMeanMs": 88.5,
+    "latencyP95Ms": 131,
+    "latencyMaxMs": 134
+  },
+  {
+    "mode": "subscribe",
+    "intervalS": 5,
+    "edges": 20,
+    "stored": 20,
+    "missing": 0,
+    "missRatePct": 0,
+    "latencyMeanMs": 96,
+    "latencyP95Ms": 132,
+    "latencyMaxMs": 133
+  },
+  {
+    "mode": "policy",
+    "intervalS": 1,
+    "edges": 20,
+    "stored": 20,
+    "missing": 0,
+    "missRatePct": 0,
+    "latencyMeanMs": 88.8,
+    "latencyP95Ms": 132,
+    "latencyMaxMs": 132
+  },
+  {
+    "mode": "policy",
+    "intervalS": 2,
+    "edges": 20,
+    "stored": 20,
+    "missing": 0,
+    "missRatePct": 0,
+    "latencyMeanMs": 91.8,
+    "latencyP95Ms": 133,
+    "latencyMaxMs": 134
+  },
+  {
+    "mode": "policy",
+    "intervalS": 5,
+    "edges": 20,
+    "stored": 20,
+    "missing": 0,
+    "missRatePct": 0,
+    "latencyMeanMs": 80.1,
+    "latencyP95Ms": 119,
+    "latencyMaxMs": 121
+  },
+  {
+    "mode": "poll",
+    "intervalS": 1,
+    "edges": 20,
+    "stored": 2,
+    "missing": 18,
+    "missRatePct": 90,
+    "latencyMeanMs": null,
+    "latencyP95Ms": null,
+    "latencyMaxMs": null
+  },
+  {
+    "mode": "poll",
+    "intervalS": 2,
+    "edges": 20,
+    "stored": 4,
+    "missing": 16,
+    "missRatePct": 80,
+    "latencyMeanMs": null,
+    "latencyP95Ms": null,
+    "latencyMaxMs": null
+  },
+  {
+    "mode": "poll",
+    "intervalS": 5,
+    "edges": 20,
+    "stored": 0,
+    "missing": 20,
+    "missRatePct": 100,
+    "latencyMeanMs": null,
+    "latencyP95Ms": null,
+    "latencyMaxMs": null
+  }
+]
+CSV written to docs/results/miss.csv
+== done ==

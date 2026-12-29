@@ -32,13 +32,26 @@ export async function acceptNotification(request, response) {
   return signal;
 }
 
-export async function subscribeNotifications(cse, parent, name, url, eventType) {
+// A subscription deletion notification (sud) arrives when the CSE removed a subscription, e.g. because its
+// expirationCounter (exc) ran out. The receiver should subscribe again.
+export const isDeletionNotice = signal => signal?.sud === true;
+
+// enc limits notifications to one event type; exc caps how many the subscription may send before the CSE removes it,
+// so a runaway source cannot cause an endless notification storm. su receives the deletion notice so the subscriber
+// can renew. Returns "created", "renewed" (exc reset) or "replaced" (an older subscription without su).
+export async function subscribeNotifications(cse, parent, name, url, eventType, { exc = 10000 } = {}) {
   const key = "m2m:sub";
   const path = `${parent}/${name}`;
-  const fields = { nu: [url], enc: { net: [eventType] }, nct: 1 };
-  const current = (await cse.find(path, key)) ?? (await cse.ensure(parent, 23, key, { rn: name, ...fields })).resource;
-  if (current.nu?.length !== 1 || current.nu[0] !== url || current.enc?.net?.length !== 1 ||
-      current.enc.net[0] !== eventType || current.nct !== 1) {
-    await cse.update(path, key, fields);
+  const fields = { nu: [url], enc: { net: [eventType] }, nct: 1, exc, su: url };
+  const current = await cse.find(path, key);
+  if (current && current.su !== url) {
+    // su is write-once in oneM2M, so a subscription made before it was set is recreated. The creator may delete it.
+    await cse.request("DELETE", path);
+  } else if (current) {
+    await cse.update(path, key, { nu: [url], enc: { net: [eventType] }, nct: 1, exc });
+    return "renewed";
   }
+  const created = await cse.ensure(parent, 23, key, { rn: name, ...fields });
+  if (!created.created) await cse.update(path, key, { exc });
+  return current ? "replaced" : "created";
 }

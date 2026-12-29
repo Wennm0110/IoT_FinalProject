@@ -7,7 +7,7 @@ import { startDashboard } from "../src/dashboard.js";
 import { readDevice, setDoor, setPlug, setTemperature } from "../src/devices.js";
 import { connectMatter } from "../src/ipe-matter.js";
 import { startIpe } from "../src/ipe.js";
-import { OneM2M, labConfig } from "../src/onem2m.js";
+import { labConfig, registerApp, appClient } from "../src/onem2m.js";
 import { visualDevices } from "../src/visual-devices.js";
 
 Logger.level = LogLevel.ERROR;
@@ -70,8 +70,8 @@ async function postOff(address, requestId) {
 test("Dashboard streams real oneM2M notifications and sends Matter Off via ACME", { timeout: 50000 }, async t => {
   const name = `care-ui-test-${randomUUID().slice(0, 8)}`;
   const config = { ...labConfig(), name, origin: `C${name}`, notifyPort: 0, notifyUrl: undefined };
-  const cse = new OneM2M(config.cseBase, config.appOrigin);
-  await cse.get("", "m2m:cb");
+  const cse = appClient(config);
+  await registerApp(cse);
   const matter = await connectMatter({ simulated: true });
   let ipe, dashboard, live, devices;
   t.after(async () => {

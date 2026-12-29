@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { auditLog } from "./audit.js";
 import { dashboardState } from "./dashboard-state.js";
-import { acceptNotification, HttpProblem, readJson, subscribeNotifications } from "./notifications.js";
-import { OneM2M, carePaths, requestIdIsValid, submitOff } from "./onem2m.js";
+import { acceptNotification, HttpProblem, isDeletionNotice, readJson, subscribeNotifications } from "./notifications.js";
+import { appClient, carePaths, registerApp, requestIdIsValid, submitOff } from "./onem2m.js";
 
 const assets = {
   "/": ["index.html", "text/html"],
@@ -24,12 +25,14 @@ export function dashboardOptions(env = process.env) {
     host: env.DASHBOARD_HOST ?? "127.0.0.1",
     port: Number(env.DASHBOARD_PORT ?? 3020),
     callbackOrigin: env.DASHBOARD_CALLBACK_ORIGIN,
+    auditPath: env.DASHBOARD_AUDIT_PATH ?? ".ipe-data/dashboard-audit.jsonl",
   };
 }
 
 export async function startDashboard(config, { host = "127.0.0.1", port = 3020, callbackOrigin, devices, controller,
-  doorDelivery, log = console.error } = {}) {
-  const cse = new OneM2M(config.cseBase, config.appOrigin);
+  doorDelivery, auditPath, log = console.error } = {}) {
+  const cse = appClient(config);
+  const audit = auditLog(auditPath, "dashboard");
   const paths = carePaths(config.name);
   const state = dashboardState();
   const streams = new Set();
@@ -48,6 +51,7 @@ export async function startDashboard(config, { host = "127.0.0.1", port = 3020, 
     demo: devices?.snapshot(),
     doorDelivery: doorDelivery?.snapshot(),
     syncMode: config.syncMode,
+    sync: controller?.syncInfo?.(),
     matterWsConnected: controller?.connected,
   });
   const message = () => `event: dashboard\ndata: ${JSON.stringify(snapshot())}\n\n`;
@@ -84,8 +88,9 @@ export async function startDashboard(config, { host = "127.0.0.1", port = 3020, 
     clearTimeout(retry);
     retry = undefined;
     setup = (async () => {
+      await registerApp(cse);
       for (const { parent, url, eventType } of callbacks.values()) {
-        await subscribeNotifications(cse, parent, "care-dashboard", url, eventType);
+        await subscribeNotifications(cse, parent, "care-dashboard", url, eventType, { exc: config.subscriptionExc });
       }
       await syncFromCse();
       ready = !closed && doorDelivery?.available !== false;
@@ -138,6 +143,8 @@ export async function startDashboard(config, { host = "127.0.0.1", port = 3020, 
       throw new HttpProblem(400, "請提供有效的關閉請求 ID");
     }
     const result = await submitOff(cse, paths, input.requestId);
+    audit.record("plug-off-submitted", { actor: config.appOrigin, client: request.socket.remoteAddress,
+      requestId: input.requestId, created: result.created });
     if (state.request(result.resource)) publish();
     sendJson(response, 202, { requestId: input.requestId, accepted: true, created: result.created });
   }
@@ -166,7 +173,18 @@ export async function startDashboard(config, { host = "127.0.0.1", port = 3020, 
         sendJson(response, 200, doorDelivery.snapshot());
       } else if (request.method === "POST" && callbacks.has(path)) {
         const signal = await acceptNotification(request, response);
-        const { eventType, key, apply } = callbacks.get(path);
+        const { parent, url, eventType, key, apply } = callbacks.get(path);
+        if (isDeletionNotice(signal)) {
+          // The subscription used up its exc budget: subscribe again and reload what may have been missed.
+          void subscribeNotifications(cse, parent, "care-dashboard", url, eventType, { exc: config.subscriptionExc })
+            .then(() => {
+              audit.record("subscription-renewed", { actor: config.appOrigin, subscription: `${parent}/care-dashboard` });
+              return syncFromCse();
+            })
+            .then(publish)
+            .catch(error => log(`Dashboard subscription renewal: ${error.message}`));
+          return;
+        }
         const resource = signal.nev?.rep?.[key];
         if (signal.nev?.net === eventType && resource && apply(resource)) publish();
       } else {
@@ -198,6 +216,7 @@ export async function startDashboard(config, { host = "127.0.0.1", port = 3020, 
     await setup;
     for (const stream of streams) stream.end();
     if (server.listening) await new Promise(resolve => server.close(resolve));
+    await audit.flush();
   }
 
   try {
